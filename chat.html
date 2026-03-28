@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ChatWave</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet"/>
+</head>
+<body class="chat-page">
+
+<div class="app-layout">
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="my-profile" onclick="openProfile()">
+        <div class="avatar-wrap">
+          <span class="my-avatar" id="myAvatar">😀</span>
+          <span class="online-dot"></span>
+        </div>
+        <div>
+          <div class="my-name" id="myName">You</div>
+          <div class="my-status-text" id="myStatusText">● Online</div>
+        </div>
+      </div>
+      <div class="sidebar-actions">
+        <button class="icon-btn" title="New Chat" onclick="openNewChat()">✏️</button>
+        <button class="icon-btn" title="Logout" onclick="logout()">🚪</button>
+      </div>
+    </div>
+
+    <div class="search-bar">
+      <span>🔍</span>
+      <input type="text" id="searchInput" placeholder="Search chats…" oninput="searchChats(this.value)"/>
+    </div>
+
+    <div class="sidebar-tabs">
+      <button class="stab active" onclick="switchTab('chats',this)">Chats</button>
+      <button class="stab" onclick="switchTab('calls',this)">Calls</button>
+    </div>
+
+    <div id="chatsPane" class="chats-list" id="chatsList"></div>
+    <div id="callsPane" class="calls-pane" style="display:none"></div>
+  </aside>
+
+  <!-- ===== MAIN ===== -->
+  <main class="chat-main" id="chatMain">
+    <div class="empty-state" id="emptyState">
+      <div class="empty-anim">💬</div>
+      <h2>ChatWave</h2>
+      <p>Messages · Calls · Video · Photos</p>
+      <p class="empty-hint">Click ✏️ to start a new conversation</p>
+    </div>
+
+    <div class="chat-view" id="chatView" style="display:none; flex-direction:column; height:100%;">
+      <!-- Chat Header -->
+      <div class="chat-header">
+        <button class="back-btn" onclick="closeChat()">←</button>
+        <div class="chat-av-wrap" onclick="openContactInfo()">
+          <div class="chat-avatar" id="chatAvatar">😀</div>
+          <span class="chat-online-dot" id="chatOnlineDot"></span>
+        </div>
+        <div class="chat-header-info" onclick="openContactInfo()">
+          <div class="chat-header-name" id="chatHeaderName">Name</div>
+          <div class="chat-header-sub" id="chatHeaderSub">online</div>
+        </div>
+        <div class="chat-header-actions">
+          <button class="icon-btn hdr-btn" title="Voice Call" onclick="startCall('voice')">📞</button>
+          <button class="icon-btn hdr-btn" title="Video Call" onclick="startCall('video')">📹</button>
+          <button class="icon-btn hdr-btn" title="More" onclick="toggleChatMenu()">⋮</button>
+          <div class="chat-menu" id="chatMenu">
+            <div onclick="clearChat()">🗑 Clear chat</div>
+            <div onclick="openContactInfo()">👤 Contact info</div>
+            <div onclick="muteChat()">🔕 Mute</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Messages -->
+      <div class="messages-area" id="messagesArea" onclick="closeAllMenus()"></div>
+
+      <!-- Input Bar -->
+      <div class="message-input-bar">
+        <div class="attach-menu" id="attachMenu">
+          <label class="attach-opt" title="Photo/Video">
+            🖼
+            <input type="file" accept="image/*,video/*" onchange="sendFile(this,'image')" hidden/>
+          </label>
+          <label class="attach-opt" title="Document">
+            📄
+            <input type="file" accept=".pdf,.doc,.docx,.txt,.zip" onchange="sendFile(this,'doc')" hidden/>
+          </label>
+          <label class="attach-opt" title="Audio">
+            🎵
+            <input type="file" accept="audio/*" onchange="sendFile(this,'audio')" hidden/>
+          </label>
+        </div>
+        <button class="icon-btn attach-btn" onclick="toggleAttach()" title="Attach">📎</button>
+        <button class="icon-btn emoji-btn" onclick="toggleEmoji()" title="Emoji">😊</button>
+        <div class="emoji-picker" id="emojiPicker">
+          😀 😂 😍 😎 🥳 😢 😡 🤔 😴 🥰 🤯 😱 🙏 👍 👎 ❤️ 🔥 💯 🎉 ✅ 🤝 💪 🚀 🌟 😅 🫡 🤣 😇 🥹 😤
+          <br>🐶 🐱 🦊 🐼 🦁 🐸 🤖 👽 🦄 🐉 🌈 🌸 🍕 🍔 🎮 🎵 🎬 📸 ⚽ 🏆
+        </div>
+        <input type="text" id="msgInput" placeholder="Type a message…" onkeydown="handleKey(event)" oninput="onTyping()"/>
+        <button class="icon-btn mic-btn" id="micBtn" onmousedown="startVoiceMsg()" onmouseup="stopVoiceMsg()" ontouchstart="startVoiceMsg()" ontouchend="stopVoiceMsg()" title="Hold for voice message">🎤</button>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ===== VOICE CALL OVERLAY ===== -->
+<div class="call-overlay" id="voiceCallOverlay" style="display:none">
+  <div class="call-bg"></div>
+  <div class="call-content">
+    <div class="call-avatar-big" id="voiceCallAvatar">😀</div>
+    <div class="call-name" id="voiceCallName">Calling…</div>
+    <div class="call-status" id="voiceCallStatus">Calling…</div>
+    <div class="call-timer" id="voiceCallTimer" style="display:none">00:00</div>
+    <div class="call-controls">
+      <button class="call-ctrl-btn" id="muteMicBtn" onclick="toggleMuteMic()" title="Mute">🎤</button>
+      <button class="call-ctrl-btn red" onclick="endCall('voice')" title="End Call">📵</button>
+      <button class="call-ctrl-btn" id="speakerBtn" onclick="toggleSpeaker()" title="Speaker">🔊</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== VIDEO CALL OVERLAY ===== -->
+<div class="video-call-overlay" id="videoCallOverlay" style="display:none">
+  <video id="remoteVideo" autoplay playsinline class="remote-video"></video>
+  <video id="localVideo" autoplay playsinline muted class="local-video"></video>
+  <div class="vc-top">
+    <div class="vc-name" id="vcName">Name</div>
+    <div class="vc-timer" id="vcTimer">00:00</div>
+  </div>
+  <div class="vc-controls">
+    <button class="vc-btn" id="vcMuteBtn" onclick="toggleVcMic()" title="Mute">🎤</button>
+    <button class="vc-btn" id="vcCamBtn" onclick="toggleVcCam()" title="Camera">📷</button>
+    <button class="vc-btn red" onclick="endCall('video')" title="End">📵</button>
+    <button class="vc-btn" onclick="flipCamera()" title="Flip">🔄</button>
+    <button class="vc-btn" onclick="toggleVcFullscreen()" title="Fullscreen">⛶</button>
+  </div>
+</div>
+
+<!-- ===== INCOMING CALL ===== -->
+<div class="incoming-call" id="incomingCall" style="display:none">
+  <div class="ic-avatar" id="icAvatar">😀</div>
+  <div class="ic-info">
+    <div class="ic-name" id="icName">Someone</div>
+    <div class="ic-type" id="icType">Voice Call</div>
+  </div>
+  <div class="ic-actions">
+    <button class="ic-btn reject" onclick="rejectCall()">📵</button>
+    <button class="ic-btn accept" onclick="acceptCall()">📞</button>
+  </div>
+</div>
+
+<!-- ===== IMAGE VIEWER ===== -->
+<div class="img-viewer" id="imgViewer" style="display:none" onclick="closeImgViewer()">
+  <button class="img-close">✕</button>
+  <img id="imgViewerImg" src="" alt=""/>
+  <div class="img-viewer-actions">
+    <a id="imgDownloadBtn" download="chatwave-image" class="btn-primary" style="text-decoration:none;padding:10px 20px;border-radius:10px">⬇ Download</a>
+  </div>
+</div>
+
+<!-- ===== NEW CHAT MODAL ===== -->
+<div class="modal-overlay" id="newChatModal" style="display:none" onclick="closeModalOvl(event)">
+  <div class="modal-box">
+    <h3>✏️ New Chat</h3>
+    <p>Enter the email of the person you want to chat with</p>
+    <div class="input-group">
+      <span class="input-icon">📧</span>
+      <input type="email" id="newChatEmail" placeholder="friend@email.com"/>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeNewChat()">Cancel</button>
+      <button class="btn-primary" onclick="startNewChat()">Start Chat</button>
+    </div>
+    <div class="modal-msg" id="newChatMsg"></div>
+  </div>
+</div>
+
+<!-- ===== PROFILE MODAL ===== -->
+<div class="modal-overlay" id="profileModal" style="display:none" onclick="closeModalOvl(event)">
+  <div class="modal-box">
+    <h3>👤 My Profile</h3>
+    <div class="profile-center">
+      <div class="profile-big-av" id="profileBigAv">😀</div>
+      <div class="profile-name" id="profileName">Name</div>
+      <div class="profile-email" id="profileEmail">email</div>
+    </div>
+    <label class="field-label">Status</label>
+    <div class="input-group">
+      <span class="input-icon">💬</span>
+      <input type="text" id="statusInput" placeholder="What's on your mind?" maxlength="80"/>
+    </div>
+    <label class="field-label">Change Avatar</label>
+    <div class="avatar-grid" id="profileAvGrid">
+      <span class="av-opt" onclick="changeMyAv(this)">😀</span>
+      <span class="av-opt" onclick="changeMyAv(this)">😎</span>
+      <span class="av-opt" onclick="changeMyAv(this)">🤩</span>
+      <span class="av-opt" onclick="changeMyAv(this)">🥳</span>
+      <span class="av-opt" onclick="changeMyAv(this)">🦊</span>
+      <span class="av-opt" onclick="changeMyAv(this)">🐼</span>
+      <span class="av-opt" onclick="changeMyAv(this)">🦁</span>
+      <span class="av-opt" onclick="changeMyAv(this)">🐸</span>
+      <span class="av-opt" onclick="changeMyAv(this)">🤖</span>
+      <span class="av-opt" onclick="changeMyAv(this)">👽</span>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeProfileModal()">Close</button>
+      <button class="btn-primary" onclick="saveProfile()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CONTACT INFO MODAL ===== -->
+<div class="modal-overlay" id="contactInfoModal" style="display:none" onclick="closeModalOvl(event)">
+  <div class="modal-box">
+    <h3>👤 Contact Info</h3>
+    <div class="profile-center">
+      <div class="profile-big-av" id="ciAvatar">😀</div>
+      <div class="profile-name" id="ciName">Name</div>
+      <div class="profile-email" id="ciEmail">email</div>
+      <div class="ci-status" id="ciStatus">Hey there!</div>
+    </div>
+    <div class="ci-actions">
+      <button class="ci-action-btn" onclick="closeContactInfo(); startCall('voice')">📞 Voice Call</button>
+      <button class="ci-action-btn" onclick="closeContactInfo(); startCall('video')">📹 Video Call</button>
+    </div>
+    <button class="btn-secondary" style="width:100%" onclick="closeContactInfo()">Close</button>
+  </div>
+</div>
+
+<!-- ===== VOICE MSG RECORDING ===== -->
+<div class="voice-recording-bar" id="voiceRecBar" style="display:none">
+  <div class="vr-wave">
+    <span></span><span></span><span></span><span></span><span></span>
+  </div>
+  <div class="vr-time" id="vrTime">0:00</div>
+  <div class="vr-hint">Release 🎤 to send</div>
+</div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
